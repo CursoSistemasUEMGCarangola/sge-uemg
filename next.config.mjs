@@ -32,6 +32,15 @@ const nextConfig = {
             },
         ]
     },
+    async redirects() {
+        return [
+            {
+                source: '/aluno/novo',
+                destination: '/aluno/novo-estagio',
+                permanent: true,
+            },
+        ];
+    },
 };
 
 export default nextConfig;

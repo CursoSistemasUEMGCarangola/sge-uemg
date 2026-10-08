@@ -28,7 +28,7 @@ export default async function AlunoDashboard() {
                     <h1 className="text-3xl font-bold tracking-tight">Painel do Aluno</h1>
                     <p className="text-muted-foreground">Acompanhe seus estágios e submeta os documentos necessários.</p>
                 </div>
-                <Link href="/aluno/novo">
+                <Link href="/aluno/novo-estagio">
                     <Button>
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Iniciar Novo Estágio
@@ -39,7 +39,7 @@ export default async function AlunoDashboard() {
             {contratosAtivos.length === 0 ? (
                 <div className="text-center py-12 border rounded-md bg-muted/10">
                     <p className="text-muted-foreground mb-4">Você ainda não possui nenhum processo de estágio em andamento.</p>
-                    <Link href="/aluno/novo">
+                    <Link href="/aluno/novo-estagio">
                         <Button variant="outline">Cadastrar Primeiro Estágio</Button>
                     </Link>
                 </div>
