@@ -3,8 +3,9 @@ import { notFound, redirect } from "next/navigation"
 import { getCurrentUserRole, createClient } from "@/lib/auth"
 import { CapaForm } from "../form"
 
-export default async function CapaEditPage({ params }: { params: { id: string } }) {
-    const id = parseInt(params.id)
+export default async function CapaEditPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id: rawId } = await params
+    const id = parseInt(rawId)
     if (isNaN(id)) return notFound()
 
     const supabase = await createClient()

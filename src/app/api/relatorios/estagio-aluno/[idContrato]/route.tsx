@@ -97,8 +97,9 @@ const StudentPdfDocument = ({ contrato }: { contrato: any }) => {
     );
 }
 
-export async function GET(request: NextRequest, { params }: { params: { idContrato: string } }) {
-    const idContrato = Number(params.idContrato)
+export async function GET(request: NextRequest, { params }: { params: Promise<{ idContrato: string }> }) {
+    const { idContrato: rawIdContrato } = await params
+    const idContrato = Number(rawIdContrato)
     if (isNaN(idContrato)) {
         return NextResponse.json({ error: "ID Inválido" }, { status: 400 })
     }

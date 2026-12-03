@@ -3,15 +3,16 @@ import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 
 interface EditProfessorPageProps {
-    params: {
+    params: Promise<{
         id: string
-    }
+    }>
 }
 
 export default async function EditProfessorPage({ params }: EditProfessorPageProps) {
+    const { id } = await params
     const [professor, unidades, cursos] = await Promise.all([
         prisma.professor.findUnique({
-            where: { id: parseInt(params.id) },
+            where: { id: parseInt(id) },
             include: {
                 profile: true
             }

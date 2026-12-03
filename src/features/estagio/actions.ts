@@ -783,28 +783,50 @@ export async function aprimorarTextoComIA(texto: string, contexto: 'AVALIACAO' |
         return { error: "Chave da API do OpenRouter não configurada no servidor." }
     }
 
-    const contextoStr = contexto === 'AVALIACAO' 
+    const contextoStr = contexto === 'AVALIACAO'
         ? "avaliação de conformidade com as atividades desenvolvidas"
         : "apresentação das atividades que serão desenvolvidas";
 
-    const promptText = `Aprimore o texto a seguir, que será utilizado como ${contextoStr} em um estágio acadêmico relacionado a um curso superior de Sistemas de Informação. Regras obrigatórias: 1) O idioma deve ser o Português do Brasil. 2) Retorne APENAS o texto aprimorado, nada além disso. 3) NÃO inclua saudações, introduções, conclusões ou explicações (como "Aqui está o texto..." ou "Com certeza!"). 4) NÃO utilize formatação Markdown (como asteriscos para negrito ou hashtags), retorne apenas texto puro. Texto original:\n\n${texto}`;
+    const systemPrompt = `Você é um especialista em revisão de textos acadêmicos e profissionais em Português do Brasil para estágios do curso superior de Sistemas de Informação.
+Regras obrigatórias:
+1) Aprimore clareza, coesão, ortografia e formalidade mantendo fielmente o sentido original.
+2) O idioma deve ser obrigatoriamente o Português do Brasil.
+3) Retorne APENAS o texto aprimorado, nada além disso.
+4) NÃO inclua saudações, introduções, conclusões, aspas ou explicações.
+5) NÃO utilize formatação Markdown (sem asteriscos, negrito, listas com marcadores ou hashtags); retorne apenas texto puro.`;
+
+    const userPrompt = `Aprimore o texto abaixo, que será utilizado como ${contextoStr}:\n\n${texto}`;
 
     try {
         const response = await fetch(`https://openrouter.ai/api/v1/chat/completions`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'https://sge-uemg.vercel.app',
+                'X-Title': 'SGE-UEMG'
             },
             body: JSON.stringify({
-                model: "openrouter/auto",
+                models: [
+                    "google/gemma-4-31b-it:free",
+                    "nvidia/nemotron-3.5-lightning:free",
+                    "openrouter/free"
+                ],
+                reasoning: { effort: "none" },
+                temperature: 0.3,
+                max_tokens: 1500,
                 messages: [
                     {
+                        role: "system",
+                        content: systemPrompt
+                    },
+                    {
                         role: "user",
-                        content: promptText
+                        content: userPrompt
                     }
                 ]
-            })
+            }),
+            signal: AbortSignal.timeout(25000)
         });
 
         if (!response.ok) {
@@ -817,7 +839,7 @@ export async function aprimorarTextoComIA(texto: string, contexto: 'AVALIACAO' |
         }
 
         const data = await response.json();
-        const aprimorado = data?.choices?.[0]?.message?.content;
+        const aprimorado = data?.choices?.[0]?.message?.content?.trim();
 
         if (!aprimorado) {
             return { error: "Resposta inesperada da IA." }
@@ -827,6 +849,9 @@ export async function aprimorarTextoComIA(texto: string, contexto: 'AVALIACAO' |
 
     } catch (error) {
         console.error("Fetch Exception:", error);
+        if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+            return { error: "A IA demorou muito para responder. Tente novamente." }
+        }
         return { error: "Falha na conexão com a IA." }
     }
 }

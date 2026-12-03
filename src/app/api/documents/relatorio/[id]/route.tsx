@@ -5,7 +5,7 @@ import { RelatorioAvaliacaoTemplate } from "@/components/documents/relatorio-ava
 import { createClient } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     // SEG-02: Verificar autenticação antes de gerar documentos com dados pessoais
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -13,7 +13,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         return NextResponse.json({ error: "Não autorizado." }, { status: 401 })
     }
 
-    const id = parseInt(params.id)
+    const { id: rawId } = await params
+    const id = parseInt(rawId)
     if (isNaN(id)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 })
 
     const contrato = await getContratoById(id)

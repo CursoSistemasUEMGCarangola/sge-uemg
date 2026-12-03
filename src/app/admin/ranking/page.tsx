@@ -10,10 +10,11 @@ export const revalidate = 0
 export default async function AdminRankingPage({
     searchParams,
 }: {
-    searchParams: { unidade?: string; curso?: string }
+    searchParams: Promise<{ unidade?: string; curso?: string }>
 }) {
-    const filtroUnidadeId = searchParams.unidade && searchParams.unidade !== "all" ? Number(searchParams.unidade) : undefined;
-    const filtroCursoId = searchParams.curso && searchParams.curso !== "all" ? Number(searchParams.curso) : undefined;
+    const resolvedSearchParams = await searchParams
+    const filtroUnidadeId = resolvedSearchParams.unidade && resolvedSearchParams.unidade !== "all" ? Number(resolvedSearchParams.unidade) : undefined;
+    const filtroCursoId = resolvedSearchParams.curso && resolvedSearchParams.curso !== "all" ? Number(resolvedSearchParams.curso) : undefined;
 
     const ranking = await getEmpresasRanking(filtroUnidadeId, filtroCursoId)
     const { unidades, cursos } = await getFiltrosData()

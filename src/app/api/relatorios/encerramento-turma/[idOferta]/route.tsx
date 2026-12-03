@@ -78,13 +78,14 @@ const PdfDocument = ({ oferta, snapshot, hash }: { oferta: any, snapshot: any, h
     </Document>
 )
 
-export async function GET(request: NextRequest, { params }: { params: { idOferta: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ idOferta: string }> }) {
     const role = await getCurrentUserRole()
     if (role !== 'PROFESSOR' && role !== 'ADMIN') {
         return NextResponse.json({ error: "Sem permissão." }, { status: 403 })
     }
 
-    const ofertaId = Number(params.idOferta)
+    const { idOferta } = await params
+    const ofertaId = Number(idOferta)
     if (isNaN(ofertaId)) {
         return NextResponse.json({ error: "ID Inválido" }, { status: 400 })
     }

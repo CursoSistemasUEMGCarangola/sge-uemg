@@ -3,8 +3,9 @@ import { renderToStream } from "@react-pdf/renderer"
 import { CapaEstagioTemplate } from "@/components/documents/capa-estagio"
 import { getContratoById } from "@/features/estagio/data"
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
-    const id = parseInt(params.id)
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+    const { id: rawId } = await params
+    const id = parseInt(rawId)
     if (isNaN(id)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 })
 
     const contrato = await getContratoById(id)

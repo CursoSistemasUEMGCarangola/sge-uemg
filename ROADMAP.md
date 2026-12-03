@@ -1,6 +1,6 @@
 # ROADMAP: SGE - SISTEMA DE GESTÃO DE ESTÁGIOS
 
-> **Status:** Manutenção & Evolução (Fase 11 - Entregabilidade de E-mail & Cadastro Alternativo)
+> **Status:** Manutenção & Evolução (v1.9.7 - Segurança da Stack & Otimização IA)
 > **Baseado em:** `PROJECT_DNA.md` v1.0
 
 Este documento define a estratégia de entrega incremental do SGE. Cada fase desbloqueia valor tangível e valida riscos técnicos antecipadamente.
@@ -183,6 +183,7 @@ Este documento define a estratégia de entrega incremental do SGE. Cada fase des
 **Manutenção & Evolução (v1.9.4):** 29/08/2026 - Correção no Ranking de Empresas: Normalização avançada de strings para agrupamento de empresas similares, desvinculação do escopo de Professor para nível de Curso/Unidade em contextos globais, garantindo visibilidade correta da tabela, além de desativação de cache estático (force-dynamic) nas rotas de Ranking.
 **Regras de Negócio e UX (v1.9.5):** 11/09/2026 - Desacoplamento de Notificações Pedagógicas ("Enviar Orientação") do status REJEITADO, preservando o fluxo sem punição indevida na etapa. Implementação do fluxo formal de Indeferimento/Rejeição de Estágio no nível de contrato com justificativa obrigatória registrada, comunicada ao aluno por e-mail e refletida nos manuais e relatórios.
 **Painel do Professor e Mensageria Contextual (v1.9.6):** 29/09/2026 - Inclusão do card "Estágios Rejeitados" e conversão dos 5 cards métricos em filtros clicáveis interativos em $O(1)$ com suporte completo a acessibilidade (a11y). Substituição do botão de alerta em massa pelo novo recurso "Enviar Mensagem a Todos", com modal explicativo sensível ao filtro ativo (turma e/ou status), dupla confirmação contra disparos acidentais, validação estrita com Zod, sanitização HTML anti-injeção e roteamento prioritário para o e-mail alternativo dos estagiários.
+**Segurança da Stack & Otimização IA (v1.9.7):** 03/12/2026 - Varredura e remediação completa de 12 vulnerabilidades de dependências (`npm audit` zerado), incluindo upgrade do Next.js para `16.5.0`, Nodemailer para `10.6.3` e PostCSS para `^8.5.34`, com migração das APIs dinâmicas (`cookies()`, `params` e `searchParams`) para o modelo assíncrono do Next.js 16 e atualização de `next.config.mjs` (`serverExternalPackages` e `turbopack: {}`). Otimização das ações de aprimoramento de texto por IA (`aprimorarTextoComIA`) na OpenRouter com fallback exclusivo para modelos gratuitos (`:free`), desativação de *reasoning* oculto (`reasoning: { effort: "none" }`), separação de `system`/`user` prompts, `temperature: 0.3` e timeout explícito.
 
 O projeto SGE-UEMG atingiu todos os requisitos funcionais e não-funcionais planejados. O sistema está pronto para implantação em ambiente de homologação/produção.
 

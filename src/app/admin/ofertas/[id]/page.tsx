@@ -3,13 +3,14 @@ import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 
 interface EditOfferPageProps {
-    params: {
+    params: Promise<{
         id: string
-    }
+    }>
 }
 
 export default async function EditOfferPage({ params }: EditOfferPageProps) {
-    const id = Number(params.id)
+    const { id: rawId } = await params
+    const id = Number(rawId)
 
     if (isNaN(id)) {
         notFound()

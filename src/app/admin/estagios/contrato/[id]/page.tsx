@@ -18,8 +18,9 @@ import { NotifyProblemDialog } from "../../[id]/notify-problem-dialog"
 import { RevertStageButton } from "@/app/admin/estagios/revert-stage-button"
 import { SendAlertButton } from "../../components/send-alert-button"
 
-export default async function EstagioDetailsPage({ params }: { params: { id: string } }) {
-    const id = parseInt(params.id)
+export default async function EstagioDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id: rawId } = await params
+    const id = parseInt(rawId)
     if (isNaN(id)) return notFound()
 
     const contrato = await getContratoById(id)

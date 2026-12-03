@@ -525,3 +525,19 @@ Isso retira toda a acentuação, espaços e pontuação (`ACAO` = `AÇÃO`). A c
 **Contexto:** Com a adição do card de "Estágios Rejeitados" e a conversão de todos os 5 cards de status em filtros da listagem de alunos, a função de filtragem acumulava uma cadeia de `if / else if` aninhados dentro do `.filter()`, elevando a complexidade ciclomática para $M \ge 6$ e tornando o código propenso a regressões em manutenções futuras.
 **Solução:** Abstração dos critérios lógicos em um dicionário estático e imutável de predicados puros `Record<StatusFilter, (item, isConcluido) => boolean>`, permitindo a busca da regra em tempo constante $O(1)$ e reduzindo a complexidade ciclomática do filtro para $M = 1$.
 **Prevenção:** Substitua cascata de condicionais repetitivas em rotinas de filtragem por dicionários de predicados indexados por chave de enum/type.
+
+### [2026-12-03] - [NEXTJS] Migração Next.js 14 → 16: Request APIs Assíncronas e Turbopack
+
+**Contexto:** Ao atualizar o Next.js de 14.2.35 para 16.5.0 para sanar CVEs críticas, o build falhou com erro de configuração por haver `webpack` customizado sem chave `turbopack`, chave `experimental.serverComponentsExternalPackages` removida/movida e dezenas de erros de TypeScript (`TS2339` / `TS2344`) porque `cookies()`, `params` e `searchParams` passaram a retornar `Promise`.
+**Solução:**
+1. Em `next.config.mjs`, mover `serverComponentsExternalPackages` para `serverExternalPackages` (nível raiz) e adicionar `turbopack: {}`.
+2. Converter todas as chamadas de `cookies()` (`src/lib/auth.ts`, `src/lib/supabase/server.ts`) e props `params`/`searchParams` de páginas e *Route Handlers* para `Promise<...>` com `await`.
+**Prevenção:** Ao criar novas rotas dinâmicas (`[id]`) ou páginas com `searchParams`, sempre tipar como `Promise<{ ... }>` e fazer `await` antes de acessar propriedades.
+
+### [2026-12-03] - [AI/OPENROUTER] Modelos `:free` com Reasoning Oculto Retornando `content: null` e Limite de Fallback
+
+**Contexto:** Ao migrar `aprimorarTextoComIA` para modelos gratuitos (`:free`) na OpenRouter, duas armadilhas surgiram nos testes reais: (1) o array `models` falha com HTTP 400 se tiver mais de 3 itens (`'models' array must have 3 items or fewer`); (2) modelos gratuitos com raciocínio interno (ex.: `nvidia/nemotron-3.5-lightning:free` e rotas do `openrouter/free`) consumiam todo o `max_tokens` no campo `reasoning`, retornando HTTP 200 com `message.content: null`.
+**Solução:**
+1. Limitar o array `models` a no máximo 3 modelos `:free` (`google/gemma-4-31b-it:free`, `nvidia/nemotron-3.5-lightning:free`, `openrouter/free`).
+2. Enviar `reasoning: { effort: "none" }` no payload, garantindo resposta direta em `message.content` em ~600–950 ms, além de `AbortSignal.timeout(25000)`.
+**Prevenção:** Sempre testar modelos `:free` com o payload exato antes de ir para produção, verificando se `choices[0].message.content` vem preenchido (e não apenas `reasoning`) e respeitando o limite máximo de 3 itens em `models`.

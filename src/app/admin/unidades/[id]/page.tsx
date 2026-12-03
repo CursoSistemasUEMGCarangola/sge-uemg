@@ -3,8 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 
-export default async function EditarUnidadePage({ params }: { params: { id: string } }) {
-    const id = parseInt(params.id)
+export default async function EditarUnidadePage({ params }: { params: Promise<{ id: string }> }) {
+    const { id: rawId } = await params
+    const id = parseInt(rawId)
     if (isNaN(id)) notFound()
 
     const unidade = await prisma.unidadeAcademica.findUnique({

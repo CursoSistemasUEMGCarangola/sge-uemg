@@ -7,11 +7,12 @@ import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
-export default async function DiarioPage({ params }: { params: { id: string } }) {
+export default async function DiarioPage({ params }: { params: Promise<{ id: string }> }) {
     const role = await getCurrentUserRole()
     if (role !== 'ALUNO') redirect('/')
 
-    const id = parseInt(params.id)
+    const { id: rawId } = await params
+    const id = parseInt(rawId)
     if (isNaN(id)) redirect('/aluno')
 
     const contrato = await getContratoById(id)

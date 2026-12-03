@@ -3,14 +3,15 @@ import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 
 interface EditAlunoPageProps {
-    params: {
+    params: Promise<{
         id: string
-    }
+    }>
 }
 
 export default async function EditAlunoPage({ params }: EditAlunoPageProps) {
+    const { id } = await params
     const aluno = await prisma.aluno.findUnique({
-        where: { id: parseInt(params.id) },
+        where: { id: parseInt(id) },
         include: {
             profile: true
         }

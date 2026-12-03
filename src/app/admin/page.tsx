@@ -17,11 +17,11 @@ const filterSchema = z.object({
 export default async function AdminDashboard({
     searchParams,
 }: {
-    searchParams: { unidade?: string; curso?: string };
+    searchParams: Promise<{ unidade?: string; curso?: string }>;
 }) {
     const role = await getCurrentUserRole()
 
-    const parsedFilters = filterSchema.safeParse(searchParams)
+    const parsedFilters = filterSchema.safeParse(await searchParams)
     const unidadeId = parsedFilters.success ? parsedFilters.data.unidade : undefined;
     const cursoId = parsedFilters.success ? parsedFilters.data.curso : undefined;
 

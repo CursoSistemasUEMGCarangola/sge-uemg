@@ -6,13 +6,14 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 
 interface PageProps {
-    params: {
+    params: Promise<{
         id: string
-    }
+    }>
 }
 
 export default async function EditEstagioPage({ params }: PageProps) {
-    const id = parseInt(params.id)
+    const { id: rawId } = await params
+    const id = parseInt(rawId)
 
     if (isNaN(id)) {
         notFound()
