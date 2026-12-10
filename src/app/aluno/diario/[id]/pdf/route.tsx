@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { renderToStream } from "@react-pdf/renderer"
+import { renderPdfToStream } from "@/lib/pdf"
 import { PlanoAtividadesTemplate } from "@/components/documents/plano-atividades"
 import { getContratoById, getDiarioAtividades } from "@/features/estagio/data"
 
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const dataLiberacao = contrato.dataInicioPrevista
 
     try {
-        const stream = await renderToStream(
+        const stream = await renderPdfToStream(
             <PlanoAtividadesTemplate
                 curso={contrato.oferta.curso.curso?.nome || "CURSO NÃO DEFINIDO"}
                 unidade={contrato.oferta.curso.curso?.unidade?.nome || "CARANGOLA"}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUserRole, createClient } from "@/lib/auth"
-import { renderToStream } from "@react-pdf/renderer"
+import { renderPdfToStream } from "@/lib/pdf"
 import React from "react"
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer"
 import crypto from 'crypto'
@@ -113,7 +113,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     try {
         const hash = generateAutenticidadeCode(oferta.id, oferta.professor.profileId, oferta.relatorio.dataEncerramento);
 
-        const stream = await renderToStream(
+        const stream = await renderPdfToStream(
             <PdfDocument oferta={oferta} snapshot={oferta.relatorio.dadosSnapshot} hash={hash} />
         )
 

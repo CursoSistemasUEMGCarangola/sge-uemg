@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { createClient } from "@/lib/auth"
-import { renderToStream } from "@react-pdf/renderer"
+import { renderPdfToStream } from "@/lib/pdf"
 import React from "react"
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer"
 
@@ -140,7 +140,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     try {
-        const stream = await renderToStream(
+        const stream = await renderPdfToStream(
             <StudentPdfDocument contrato={contrato} />
         )
 

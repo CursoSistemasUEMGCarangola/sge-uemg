@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { renderToStream } from "@react-pdf/renderer"
+import { renderPdfToStream } from "@/lib/pdf"
 import { CapaEstagioTemplate } from "@/components/documents/capa-estagio"
 import { getContratoById } from "@/features/estagio/data"
 
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // For simplicity rely on secure context if needed, but this is a public route once authenticated ideally.
 
     try {
-        const stream = await renderToStream(
+        const stream = await renderPdfToStream(
             <CapaEstagioTemplate
                 curso={contrato.oferta.curso.curso?.nome || "CURSO NÃO DEFINIDO"}
                 unidade={contrato.oferta.curso.curso?.unidade?.nome || "CARANGOLA"}

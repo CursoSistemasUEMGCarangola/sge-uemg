@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { renderToStream } from "@react-pdf/renderer"
+import { renderPdfToStream } from "@/lib/pdf"
 import { TermoRealizacaoTemplate } from "@/components/documents/termo-realizacao"
 import { getContratoById } from "@/features/estagio/data"
 import { createClient } from "@/lib/auth"
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     try {
-        const stream = await renderToStream(
+        const stream = await renderPdfToStream(
             <TermoRealizacaoTemplate
                 alunoNome={contrato.aluno.profile.nomeCompleto}
                 alunoMatricula={contrato.aluno.matricula}
