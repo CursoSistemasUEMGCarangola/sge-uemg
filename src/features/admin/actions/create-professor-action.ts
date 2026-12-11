@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { adminProfessorSchema } from '../schemas/admin-professor-schema'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserRole } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
 
 const adminClient = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -80,13 +81,14 @@ export async function createProfessorAction(prevState: any, formData: FormData) 
             })
         })
 
+        revalidatePath('/admin/professores')
         return { success: true }
 
     } catch (error) {
         console.error("Create Professor Error:", error)
         return {
             success: false,
-            error: `Erro interno: ${error instanceof Error ? error.message : String(error)}`
+            error: "Erro interno ao cadastrar professor."
         }
     }
 }

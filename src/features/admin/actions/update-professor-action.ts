@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { adminProfessorUpdateSchema } from '../schemas/admin-professor-update-schema'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserRole } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
 
 const adminClient = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -71,16 +72,20 @@ export async function updateProfessorAction(prevState: any, formData: FormData) 
 
         if (authError) {
             console.error("Auth Update Error:", authError)
+            revalidatePath('/admin/professores')
+            revalidatePath('/admin')
             return { success: true, warning: "Dados salvos, mas houve erro ao atualizar login: " + authError.message }
         }
 
+        revalidatePath('/admin/professores')
+        revalidatePath('/admin')
         return { success: true }
 
     } catch (error) {
         console.error("Update Professor Error:", error)
         return {
             success: false,
-            error: `Erro interno: ${error instanceof Error ? error.message : String(error)}`
+            error: "Erro interno ao atualizar professor."
         }
     }
 }

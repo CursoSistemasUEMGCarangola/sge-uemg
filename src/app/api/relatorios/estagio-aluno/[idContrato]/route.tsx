@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/auth"
+import { createClient, getCurrentUserRole } from "@/lib/auth"
 import { renderPdfToStream } from "@/lib/pdf"
 import React from "react"
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer"
@@ -59,7 +59,7 @@ const StudentPdfDocument = ({ contrato }: { contrato: any }) => {
                     <Text style={styles.infoText}>Professor Orientador: {contrato.oferta.professor.profile.nomeCompleto}</Text>
                     <Text style={styles.infoText}>Status Final: {contrato.statusAprovacao === 'ENCERRADO' ? 'ENCERRADO' : contrato.statusAprovacao === 'ATIVO' ? 'CONCLUÍDO' : contrato.statusAprovacao === 'REJEITADO' ? 'INDEFERIDO / REJEITADO' : contrato.statusAprovacao}</Text>
                     {contrato.dataConclusaoEstagio && (
-                        <Text style={styles.infoText}>Concluído em: {new Date(contrato.dataConclusaoEstagio).toLocaleDateString('pt-BR')}</Text>
+                        <Text style={styles.infoText}>Concluído em: {new Date(contrato.dataConclusaoEstagio).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</Text>
                     )}
                     {contrato.observacoesProfessor && (
                         <Text style={styles.infoText}>Parecer da Orientação: {contrato.observacoesProfessor}</Text>
@@ -75,8 +75,8 @@ const StudentPdfDocument = ({ contrato }: { contrato: any }) => {
                             <Text style={styles.stepStatus}>Status: {translateStatus(acomp.status, contrato.statusAprovacao)}</Text>
                         </View>
                         <Text style={styles.stepDates}>
-                            Data Limite: {acomp.dataLimite ? new Date(acomp.dataLimite).toLocaleDateString('pt-BR') : 'N/A'} | 
-                            Conclusão: {acomp.dataConclusao ? new Date(acomp.dataConclusao).toLocaleDateString('pt-BR') : 'Pendente'}
+                            Data Limite: {acomp.dataLimite ? new Date(acomp.dataLimite).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'N/A'} | 
+                            Conclusão: {acomp.dataConclusao ? new Date(acomp.dataConclusao).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'Pendente'}
                         </Text>
                         {acomp.observacoes && (
                             <View style={styles.stepFeedback}>
@@ -133,9 +133,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         return NextResponse.json({ error: "Contrato não encontrado." }, { status: 404 })
     }
 
-    // Verificar se o usuário é o aluno dono ou Admin/Professor
-    const userRole = user.user_metadata?.role || 'ALUNO'
-    if (userRole === 'ALUNO' && contrato.aluno.profileId !== user.id) {
+    // Verificar se o usuário é o aluno dono, o professor orientador ou ADMIN
+    const role = await getCurrentUserRole()
+    if (role !== 'ALUNO' && role !== 'PROFESSOR' && role !== 'ADMIN') {
+        return NextResponse.json({ error: "Acesso negado." }, { status: 403 })
+    }
+    if (role === 'ALUNO' && contrato.aluno.profileId !== user.id) {
+        return NextResponse.json({ error: "Acesso negado." }, { status: 403 })
+    }
+    if (role === 'PROFESSOR' && contrato.oferta.professor.profileId !== user.id) {
         return NextResponse.json({ error: "Acesso negado." }, { status: 403 })
     }
 

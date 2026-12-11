@@ -19,21 +19,21 @@ export function buildInternAlertHtml(data: InternAlertData): string {
         ? `<div style="margin-top: 20px;">
              <h3 style="color: #374151;">Mensagens de Orientação:</h3>
              <ul style="color: #4b5563;">
-               ${data.observations.map(obs => `<li style="margin-bottom: 8px;">${obs}</li>`).join('')}
+               ${data.observations.map(obs => `<li style="margin-bottom: 8px;">${escapeHtml(obs)}</li>`).join('')}
              </ul>
            </div>`
         : '';
 
     return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937;">
-        <h2 style="color: #111827;">Olá, ${data.internName}</h2>
-        <p>Este é um alerta automático de acompanhamento do seu estágio de <strong>${data.courseName}</strong> realizado na empresa <strong>${data.companyName}</strong>.</p>
+        <h2 style="color: #111827;">Olá, ${escapeHtml(data.internName)}</h2>
+        <p>Este é um alerta automático de acompanhamento do seu estágio de <strong>${escapeHtml(data.courseName)}</strong> realizado na empresa <strong>${escapeHtml(data.companyName)}</strong>.</p>
         
         ${delayWarning}
 
         <div style="background-color: #f3f4f6; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
             <h3 style="margin-top: 0; color: #374151;">Próxima Ação Requerida</h3>
-            <p><strong>${data.nextStepLabel}:</strong> ${data.nextStepDescription}</p>
+            <p><strong>${escapeHtml(data.nextStepLabel)}:</strong> ${escapeHtml(data.nextStepDescription)}</p>
         </div>
 
         ${obsSection}
@@ -59,13 +59,13 @@ export interface NewInternshipRequestData {
 export function buildNewInternshipRequestHtml(data: NewInternshipRequestData): string {
     return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937;">
-        <h2 style="color: #111827;">Olá, Prof. ${data.professorName}</h2>
-        <p>Um novo aluno acabou de registrar uma solicitação de estágio vinculado à sua oferta de <strong>${data.courseName}</strong>.</p>
+        <h2 style="color: #111827;">Olá, Prof. ${escapeHtml(data.professorName)}</h2>
+        <p>Um novo aluno acabou de registrar uma solicitação de estágio vinculado à sua oferta de <strong>${escapeHtml(data.courseName)}</strong>.</p>
         
         <div style="background-color: #f3f4f6; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
             <h3 style="margin-top: 0; color: #374151;">Detalhes da Solicitação</h3>
-            <p><strong>Aluno:</strong> ${data.internName}</p>
-            <p><strong>Empresa Concedente:</strong> ${data.companyName}</p>
+            <p><strong>Aluno:</strong> ${escapeHtml(data.internName)}</p>
+            <p><strong>Empresa Concedente:</strong> ${escapeHtml(data.companyName)}</p>
         </div>
 
         <p style="margin-top: 30px; font-size: 14px; color: #6b7280;">
@@ -91,12 +91,12 @@ export function buildContractRejectedHtml(data: ContractRejectedData): string {
     return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937;">
         <h2 style="color: #b91c1c;">Aviso de Indeferimento de Estágio</h2>
-        <p>Olá, <strong>${data.internName}</strong>,</p>
-        <p>Informamos que o seu registro de estágio na disciplina <strong>${data.courseName}</strong> vinculado à empresa <strong>${data.companyName}</strong> foi <strong>rejeitado/indeferido</strong> pelo professor orientador <strong>${data.professorName}</strong>.</p>
+        <p>Olá, <strong>${escapeHtml(data.internName)}</strong>,</p>
+        <p>Informamos que o seu registro de estágio na disciplina <strong>${escapeHtml(data.courseName)}</strong> vinculado à empresa <strong>${escapeHtml(data.companyName)}</strong> foi <strong>rejeitado/indeferido</strong> pelo professor orientador <strong>${escapeHtml(data.professorName)}</strong>.</p>
         
         <div style="background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 16px; border-radius: 4px; margin: 20px 0;">
             <h3 style="margin-top: 0; color: #991b1b; font-size: 16px;">Justificativa Oficial do Orientador:</h3>
-            <p style="color: #7f1d1d; white-space: pre-wrap; margin-bottom: 0;">${data.justification}</p>
+            <p style="color: #7f1d1d; white-space: pre-wrap; margin-bottom: 0;">${escapeHtml(data.justification).replace(/\n/g, '<br />')}</p>
         </div>
 
         <p style="margin-top: 20px; font-size: 14px; color: #4b5563;">

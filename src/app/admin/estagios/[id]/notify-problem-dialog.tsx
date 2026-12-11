@@ -39,7 +39,7 @@ export function NotifyProblemDialog({ contratoId, etapaId, etapaNome }: NotifyPr
         setLoading(true)
         try {
             const res = await notifyStageAction(contratoId, etapaId, feedback)
-            if (res.error) {
+            if ('error' in res && res.error) {
                 toast({ title: "Erro", description: res.error, variant: "destructive" })
             } else {
                 toast({ title: "Sucesso", description: "Orientação enviada com sucesso ao aluno." })

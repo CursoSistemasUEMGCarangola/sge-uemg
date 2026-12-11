@@ -91,7 +91,7 @@ export async function sendBulkAlertsAction(ofertaId?: number): Promise<EmailActi
 
     } catch (error: any) {
         console.error("Erro no envio em lote:", error)
-        return { success: false, error: error.message || "Erro desconhecido ao enviar e-mails." }
+        return { success: false, error: "Erro interno ao enviar e-mails." }
     }
 }
 
@@ -133,7 +133,7 @@ export async function sendSingleAlertAction(contratoId: number): Promise<EmailAc
 
     } catch (error: any) {
         console.error("Erro no envio individual:", error)
-        return { success: false, error: error.message || "Erro desconhecido ao enviar e-mail." }
+        return { success: false, error: "Erro interno ao enviar e-mail." }
     }
 }
 
@@ -295,7 +295,7 @@ export async function sendCustomBulkMessageAction(params: SendCustomBulkMessageP
         }
     } catch (error: any) {
         console.error("Erro no envio de mensagem personalizada:", error)
-        return { success: false, error: error.message || "Erro inesperado ao enviar mensagens." }
+        return { success: false, error: "Erro inesperado ao enviar mensagens." }
     }
 }
 

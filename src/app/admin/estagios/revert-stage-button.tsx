@@ -31,7 +31,7 @@ export function RevertStageButton({ contratoId, disabled, className }: RevertSta
         setLoading(true)
         try {
             const res = await revertStage(contratoId)
-            if (res.error) {
+            if ('error' in res && res.error) {
                 toast({ title: "Erro", description: res.error, variant: "destructive" })
             } else {
                 toast({ title: "Sucesso", description: "Etapa retrocedida. O aluno agora pode executá-la novamente." })

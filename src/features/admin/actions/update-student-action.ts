@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { adminStudentUpdateSchema } from '../schemas/admin-student-update-schema'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserRole } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
 
 export async function updateStudentAction(prevState: any, formData: FormData) {
     const rawData = Object.fromEntries(formData.entries())
@@ -74,6 +75,8 @@ export async function updateStudentAction(prevState: any, formData: FormData) {
             }
         }
 
+        revalidatePath('/admin/alunos')
+        revalidatePath('/admin')
         return { success: true }
 
     } catch (error: any) {

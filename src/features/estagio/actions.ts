@@ -7,7 +7,7 @@ import { NovoEstagioFormData, novoEstagioSchema } from "./schemas"
 import { getCurrentUserRole, createClient } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { isJanelaCadastroAberta } from "@/lib/system"
-import { assertAlunoOwnsContract } from "@/lib/security"
+import { assertAlunoOwnsContract, assertProfessorOrAdminOwnsContract } from "@/lib/security"
 import { sendEmail } from "@/lib/email"
 import { buildNewInternshipRequestHtml, buildContractRejectedHtml } from "./email-templates"
 
@@ -129,10 +129,8 @@ export async function createEstagio(data: NovoEstagioFormData) {
 }
 
 export async function approveStage(contratoId: number, etapaId: number, feedback?: string) {
-    const role = await getCurrentUserRole()
-    if (role !== 'PROFESSOR' && role !== 'ADMIN') {
-        return { error: "Sem permissão." }
-    }
+    const authError = await assertProfessorOrAdminOwnsContract(contratoId)
+    if (authError) return authError
 
     // 1. Update Current Stage to Approved
     await prisma.acompanhamentoEtapa.updateMany({
@@ -174,10 +172,8 @@ export async function approveStage(contratoId: number, etapaId: number, feedback
 }
 
 export async function rejectStage(contratoId: number, etapaId: number, feedback: string) {
-    const role = await getCurrentUserRole()
-    if (role !== 'PROFESSOR' && role !== 'ADMIN') {
-        return { error: "Sem permissão." }
-    }
+    const authError = await assertProfessorOrAdminOwnsContract(contratoId)
+    if (authError) return authError
 
     await prisma.acompanhamentoEtapa.updateMany({
         where: { idContrato: contratoId, idEtapaDef: etapaId },
@@ -202,10 +198,8 @@ export async function rejectStage(contratoId: number, etapaId: number, feedback:
 }
 
 export async function notifyStageAction(contratoId: number, etapaId: number, message: string) {
-    const role = await getCurrentUserRole()
-    if (role !== 'PROFESSOR' && role !== 'ADMIN') {
-        return { error: "Sem permissão." }
-    }
+    const authError = await assertProfessorOrAdminOwnsContract(contratoId)
+    if (authError) return authError
 
     const trimmed = message?.trim() || ""
     if (trimmed.length < 5) {
@@ -502,9 +496,9 @@ export async function deleteContractAction(id: number) {
 }
 
 export async function updateContractStatusAction(id: number, status: 'ATIVO' | 'PENDENTE' | 'REJEITADO') {
-    const role = await getCurrentUserRole()
-    if (role !== 'PROFESSOR' && role !== 'ADMIN') {
-        return { success: false, error: "Sem permissão (updateContractStatus)." }
+    const authError = await assertProfessorOrAdminOwnsContract(id)
+    if (authError) {
+        return { success: false, error: authError.error }
     }
 
     try {
@@ -565,9 +559,9 @@ export async function updateContractStatusAction(id: number, status: 'ATIVO' | '
 }
 
 export async function rejectContractAction(contratoId: number, justificativa: string) {
-    const role = await getCurrentUserRole()
-    if (role !== 'PROFESSOR' && role !== 'ADMIN') {
-        return { success: false, error: "Sem permissão para rejeitar este estágio." }
+    const authError = await assertProfessorOrAdminOwnsContract(contratoId)
+    if (authError) {
+        return { success: false, error: authError.error }
     }
 
     const trimmedJustificativa = justificativa?.trim() || ""
@@ -718,10 +712,8 @@ export async function updateEstagioAction(
 }
 
 export async function revertStage(contratoId: number) {
-    const role = await getCurrentUserRole()
-    if (role !== 'PROFESSOR' && role !== 'ADMIN') {
-        return { error: "Sem permissão." }
-    }
+    const authError = await assertProfessorOrAdminOwnsContract(contratoId)
+    if (authError) return authError
 
     // 1. Find the latest ATIVO stage (highest number)
     const stagesAtivos = await prisma.acompanhamentoEtapa.findMany({

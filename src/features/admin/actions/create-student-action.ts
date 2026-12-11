@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { adminStudentSchema } from '../schemas/admin-student-schema'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserRole } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
 
 // Initialize Supabase Admin Client
 const adminClient = createClient(
@@ -88,13 +89,14 @@ export async function createStudentAction(prevState: any, formData: FormData) {
             })
         })
 
+        revalidatePath('/admin/alunos')
         return { success: true }
 
     } catch (error) {
         console.error("Create Student Error:", error)
         return {
             success: false,
-            error: `Erro interno: ${error instanceof Error ? error.message : String(error)}`
+            error: "Erro interno ao cadastrar aluno."
         }
     }
 }

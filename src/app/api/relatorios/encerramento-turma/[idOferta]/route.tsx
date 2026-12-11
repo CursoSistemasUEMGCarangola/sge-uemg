@@ -82,7 +82,7 @@ const PdfDocument = ({
                 <Text style={styles.infoText}>Professor(a): {oferta.professor.profile.nomeCompleto}</Text>
                 <Text style={styles.infoText}>Curso / Estágio: {oferta.curso.nome}</Text>
                 <Text style={styles.infoText}>Semestre Letivo: {snapshot.semestre}</Text>
-                <Text style={styles.infoText}>Data do Encerramento: {new Date(snapshot.dataEncerramento).toLocaleString('pt-BR')}</Text>
+                <Text style={styles.infoText}>Data do Encerramento: {new Date(snapshot.dataEncerramento).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</Text>
             </View>
 
             <Text style={styles.sectionTitle}>1. Estágios Concluídos ({concluidos.length})</Text>
