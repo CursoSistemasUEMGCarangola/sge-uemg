@@ -25,14 +25,27 @@ export async function deleteUserAction(userId: string) {
     try {
         // 1. Delete DB Records using transaction
         await prisma.$transaction(async (tx) => {
-            // Try to delete specific role data first (if exists)
-            // We blindly attempt delete on both tables with unique profileId
-            // If the record doesn't exist, it throws? No, delete expects where unique, throws if not found?
-            // "delete" throws if not found. "deleteMany" does not.
-            // But we want to ensure we clean up.
+            const aluno = await tx.aluno.findUnique({
+                where: { profileId: userId },
+                select: { id: true }
+            })
 
-            // Using deleteMany is safer if we are unsure which one it is, or use findFirst.
-            await tx.aluno.deleteMany({ where: { profileId: userId } })
+            if (aluno) {
+                const contratos = await tx.contratoEstagio.findMany({
+                    where: { idAluno: aluno.id },
+                    select: { id: true }
+                })
+                const contratoIds = contratos.map((c) => c.id)
+
+                if (contratoIds.length > 0) {
+                    await tx.diarioAtividade.deleteMany({ where: { idContrato: { in: contratoIds } } })
+                    await tx.acompanhamentoEtapa.deleteMany({ where: { idContrato: { in: contratoIds } } })
+                    await tx.contratoEstagio.deleteMany({ where: { idAluno: aluno.id } })
+                }
+
+                await tx.aluno.delete({ where: { id: aluno.id } })
+            }
+
             await tx.professor.deleteMany({ where: { profileId: userId } })
 
             // Delete Profile
@@ -44,22 +57,23 @@ export async function deleteUserAction(userId: string) {
 
         if (authError) {
             console.error("Auth Delete Error:", authError)
-            return { success: false, error: "Dados apagados do sistema, mas erro ao remover login: " + authError.message }
+            return { success: false, error: "Dados apagados do sistema, mas houve erro ao remover o acesso de login." }
         }
 
+        revalidatePath('/admin')
         revalidatePath('/admin/alunos')
         revalidatePath('/admin/professores')
         return { success: true }
 
     } catch (error) {
         console.error("Delete User Error:", error)
-        // Check for Constraint Violation
-        if (String(error).includes("Foreign key constraint failed")) {
-            return { success: false, error: "Não é possível excluir este usuário pois ele possui registros vinculados (Estágios, Ofertas, etc)." }
+        const prismaCode = (error as { code?: string })?.code
+        if (prismaCode === 'P2003' || String(error).includes("Foreign key constraint")) {
+            return { success: false, error: "Não é possível excluir este usuário pois ele possui registros vinculados (Ofertas de Orientação, etc)." }
         }
         return {
             success: false,
-            error: `Erro ao excluir: ${error instanceof Error ? error.message : String(error)}`
+            error: "Erro interno ao excluir usuário."
         }
     }
 }

@@ -15,7 +15,12 @@ import { DeleteUserButton } from "@/features/admin/components/delete-user-button
 export default async function AdminAlunosPage() {
     const alunos = await prisma.aluno.findMany({
         include: {
-            profile: true
+            profile: true,
+            contratos: {
+                select: {
+                    statusAprovacao: true
+                }
+            }
         },
         orderBy: {
             profile: {
@@ -64,7 +69,12 @@ export default async function AdminAlunosPage() {
                                                 <Pencil className="h-4 w-4" />
                                             </Button>
                                         </Link>
-                                        <DeleteUserButton userId={aluno.profile.id} userName={aluno.profile.nomeCompleto} />
+                                        <DeleteUserButton
+                                            userId={aluno.profile.id}
+                                            userName={aluno.profile.nomeCompleto}
+                                            contractsCount={aluno.contratos.length}
+                                            concludedContractsCount={aluno.contratos.filter(c => c.statusAprovacao === 'ATIVO' || c.statusAprovacao === 'ENCERRADO').length}
+                                        />
                                     </div>
                                 </TableCell>
                             </TableRow>
