@@ -7,12 +7,14 @@ import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer"
 import crypto from 'crypto'
 
 const styles = StyleSheet.create({
-    page: { padding: 40, fontFamily: "Helvetica" },
+    page: { padding: 40, paddingBottom: 70, fontFamily: "Helvetica" },
     title: { fontSize: 20, marginBottom: 10, textAlign: "center", fontWeight: "bold" },
     subtitle: { fontSize: 14, marginBottom: 20, textAlign: "center", color: "#666" },
     infoSection: { marginBottom: 20, padding: 10, backgroundColor: "#f4f4f4", borderRadius: 4 },
     infoText: { fontSize: 12, marginBottom: 4 },
-    table: { display: "flex", width: "auto", borderStyle: "solid", borderWidth: 1, borderRightWidth: 0, borderBottomWidth: 0 },
+    sectionTitle: { fontSize: 13, fontWeight: "bold", marginTop: 14, marginBottom: 8, color: "#111827" },
+    emptyText: { fontSize: 10, color: "#666", fontStyle: "italic", marginBottom: 10 },
+    table: { display: "flex", width: "auto", borderStyle: "solid", borderWidth: 1, borderRightWidth: 0, borderBottomWidth: 0, marginBottom: 10 },
     tableRow: { margin: "auto", flexDirection: "row" },
     tableColHeader: { borderStyle: "solid", borderWidth: 1, borderLeftWidth: 0, borderTopWidth: 0, backgroundColor: "#e4e4e4" },
     tableCol: { borderStyle: "solid", borderWidth: 1, borderLeftWidth: 0, borderTopWidth: 0 },
@@ -39,7 +41,38 @@ const generateAutenticidadeCode = (ofertaId: number, professorId: string, dataEn
     return `TURMA-${ofertaId}-${hash}`;
 }
 
-const PdfDocument = ({ oferta, snapshot, hash }: { oferta: any, snapshot: any, hash: string }) => (
+const AlunosTable = ({ alunos }: { alunos: any[] }) => (
+    <View style={styles.table}>
+        <View style={styles.tableRow}>
+            <View style={[styles.tableColHeader, styles.colMatricula]}><Text style={styles.tableCellHeader}>Matrícula</Text></View>
+            <View style={[styles.tableColHeader, styles.colNome]}><Text style={styles.tableCellHeader}>Nome</Text></View>
+            <View style={[styles.tableColHeader, styles.colEtapa]}><Text style={styles.tableCellHeader}>Última Etapa</Text></View>
+            <View style={[styles.tableColHeader, styles.colStatus]}><Text style={styles.tableCellHeader}>Status Final</Text></View>
+        </View>
+        {alunos.map((aluno: any, idx: number) => (
+            <View style={styles.tableRow} key={aluno.idContrato ?? idx}>
+                <View style={[styles.tableCol, styles.colMatricula]}><Text style={styles.tableCell}>{aluno.matricula}</Text></View>
+                <View style={[styles.tableCol, styles.colNome]}><Text style={styles.tableCell}>{aluno.nomeAluno}</Text></View>
+                <View style={[styles.tableCol, styles.colEtapa]}><Text style={styles.tableCell}>{aluno.ultimaEtapa}</Text></View>
+                <View style={[styles.tableCol, styles.colStatus]}><Text style={styles.tableCell}>{translateStatus(aluno.statusFinal)}</Text></View>
+            </View>
+        ))}
+    </View>
+)
+
+const PdfDocument = ({
+    oferta,
+    snapshot,
+    concluidos,
+    naoConcluidos,
+    hash
+}: {
+    oferta: any
+    snapshot: any
+    concluidos: any[]
+    naoConcluidos: any[]
+    hash: string
+}) => (
     <Document>
         <Page size="A4" style={styles.page}>
             <Text style={styles.title}>Relatório de Encerramento de Orientação</Text>
@@ -52,22 +85,19 @@ const PdfDocument = ({ oferta, snapshot, hash }: { oferta: any, snapshot: any, h
                 <Text style={styles.infoText}>Data do Encerramento: {new Date(snapshot.dataEncerramento).toLocaleString('pt-BR')}</Text>
             </View>
 
-            <View style={styles.table}>
-                <View style={styles.tableRow}>
-                    <View style={[styles.tableColHeader, styles.colMatricula]}><Text style={styles.tableCellHeader}>Matrícula</Text></View>
-                    <View style={[styles.tableColHeader, styles.colNome]}><Text style={styles.tableCellHeader}>Nome</Text></View>
-                    <View style={[styles.tableColHeader, styles.colEtapa]}><Text style={styles.tableCellHeader}>Última Etapa</Text></View>
-                    <View style={[styles.tableColHeader, styles.colStatus]}><Text style={styles.tableCellHeader}>Status Final</Text></View>
-                </View>
-                {snapshot.alunos.map((aluno: any, idx: number) => (
-                    <View style={styles.tableRow} key={idx}>
-                        <View style={[styles.tableCol, styles.colMatricula]}><Text style={styles.tableCell}>{aluno.matricula}</Text></View>
-                        <View style={[styles.tableCol, styles.colNome]}><Text style={styles.tableCell}>{aluno.nomeAluno}</Text></View>
-                        <View style={[styles.tableCol, styles.colEtapa]}><Text style={styles.tableCell}>{aluno.ultimaEtapa}</Text></View>
-                        <View style={[styles.tableCol, styles.colStatus]}><Text style={styles.tableCell}>{translateStatus(aluno.statusFinal)}</Text></View>
-                    </View>
-                ))}
-            </View>
+            <Text style={styles.sectionTitle}>1. Estágios Concluídos ({concluidos.length})</Text>
+            {concluidos.length > 0 ? (
+                <AlunosTable alunos={concluidos} />
+            ) : (
+                <Text style={styles.emptyText}>Nenhum estágio concluído nesta orientação.</Text>
+            )}
+
+            <Text style={styles.sectionTitle}>2. Estágios Não Concluídos ({naoConcluidos.length})</Text>
+            {naoConcluidos.length > 0 ? (
+                <AlunosTable alunos={naoConcluidos} />
+            ) : (
+                <Text style={styles.emptyText}>Nenhum estágio não concluído nesta orientação.</Text>
+            )}
 
             <View style={styles.footer} fixed>
                 <Text>Código de Autenticidade (SGE-UEMG)</Text>
@@ -112,9 +142,42 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     try {
         const hash = generateAutenticidadeCode(oferta.id, oferta.professor.profileId, oferta.relatorio.dataEncerramento);
+        const snapshot = oferta.relatorio.dadosSnapshot as {
+            alunos?: Array<{ idContrato?: number; nomeAluno?: string; matricula?: string; ultimaEtapa?: string; statusFinal?: string }>
+            semestre?: string
+            dataEncerramento?: string
+        };
+
+        // Filtra contratos que ainda existem no banco para não exibir alunos já excluídos
+        const contratosExistentes = await prisma.contratoEstagio.findMany({
+            where: { idOferta: ofertaId },
+            select: { id: true }
+        });
+        const contratosExistentesIds = new Set(contratosExistentes.map((c) => c.id));
+
+        const alunosAtivos = (snapshot.alunos || []).filter(
+            (aluno) => typeof aluno.idContrato !== 'number' || contratosExistentesIds.has(aluno.idContrato)
+        );
+
+        const sortByName = (a: { nomeAluno?: string }, b: { nomeAluno?: string }) =>
+            (a.nomeAluno || '').localeCompare(b.nomeAluno || '', 'pt-BR', { sensitivity: 'base' });
+
+        const concluidos = alunosAtivos
+            .filter((aluno) => translateStatus(aluno.statusFinal || '') === 'CONCLUÍDO')
+            .sort(sortByName);
+
+        const naoConcluidos = alunosAtivos
+            .filter((aluno) => translateStatus(aluno.statusFinal || '') !== 'CONCLUÍDO')
+            .sort(sortByName);
 
         const stream = await renderPdfToStream(
-            <PdfDocument oferta={oferta} snapshot={oferta.relatorio.dadosSnapshot} hash={hash} />
+            <PdfDocument
+                oferta={oferta}
+                snapshot={snapshot}
+                concluidos={concluidos}
+                naoConcluidos={naoConcluidos}
+                hash={hash}
+            />
         )
 
         return new NextResponse(stream as any, {

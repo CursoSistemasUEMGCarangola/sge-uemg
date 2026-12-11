@@ -33,11 +33,41 @@ export async function deleteUserAction(userId: string) {
             if (aluno) {
                 const contratos = await tx.contratoEstagio.findMany({
                     where: { idAluno: aluno.id },
-                    select: { id: true }
+                    select: { id: true, idOferta: true }
                 })
                 const contratoIds = contratos.map((c) => c.id)
+                const ofertaIds = Array.from(new Set(contratos.map((c) => c.idOferta)))
 
                 if (contratoIds.length > 0) {
+                    const contratoIdSet = new Set(contratoIds)
+                    const relatorios = await tx.relatorioEncerramento.findMany({
+                        where: { idOferta: { in: ofertaIds } },
+                        select: { id: true, dadosSnapshot: true }
+                    })
+
+                    for (const rel of relatorios) {
+                        const snapshot = rel.dadosSnapshot as {
+                            alunos?: Array<{ idContrato?: number; [key: string]: unknown }>
+                            [key: string]: unknown
+                        } | null
+                        if (snapshot && Array.isArray(snapshot.alunos)) {
+                            const filteredAlunos = snapshot.alunos.filter(
+                                (a) => !a.idContrato || !contratoIdSet.has(a.idContrato)
+                            )
+                            if (filteredAlunos.length !== snapshot.alunos.length) {
+                                await tx.relatorioEncerramento.update({
+                                    where: { id: rel.id },
+                                    data: {
+                                        dadosSnapshot: {
+                                            ...snapshot,
+                                            alunos: filteredAlunos
+                                        } as any
+                                    }
+                                })
+                            }
+                        }
+                    }
+
                     await tx.diarioAtividade.deleteMany({ where: { idContrato: { in: contratoIds } } })
                     await tx.acompanhamentoEtapa.deleteMany({ where: { idContrato: { in: contratoIds } } })
                     await tx.contratoEstagio.deleteMany({ where: { idAluno: aluno.id } })
