@@ -541,3 +541,21 @@ Isso retira toda a acentuação, espaços e pontuação (`ACAO` = `AÇÃO`). A c
 1. Limitar o array `models` a no máximo 3 modelos `:free` (`google/gemma-4-31b-it:free`, `nvidia/nemotron-3.5-lightning:free`, `openrouter/free`).
 2. Enviar `reasoning: { effort: "none" }` no payload, garantindo resposta direta em `message.content` em ~600–950 ms, além de `AbortSignal.timeout(25000)`.
 **Prevenção:** Sempre testar modelos `:free` com o payload exato antes de ir para produção, verificando se `choices[0].message.content` vem preenchido (e não apenas `reasoning`) e respeitando o limite máximo de 3 itens em `models`.
+
+### [2026-12-10] - [NEXTJS/REACT-PDF] Incompatibilidade entre React 19 Interno do Next.js 16 e `@react-pdf/renderer` (React 18)
+
+**Contexto:** Após atualizar para o Next.js 16 mantendo `react@18.3.1` (exigido por `lucide-react@0.300.0`), todas as rotas `route.tsx` que geravam PDFs com `@react-pdf/renderer` passaram a falhar com `Minified React error #31` / `#284` (`{"error":"Erro ao gerar PDF"}`). O App Router do Next.js 16 compila JSX em `route.tsx` usando o React 19 interno (`Symbol(react.transitional.element)`), enquanto `@react-pdf/renderer` (externalizado via `serverExternalPackages`) roda sobre o `react@18.3.1` do `node_modules`.
+**Solução:** Criação de `src/lib/pdf.ts` (`renderPdfToStream`), carregando o `react@18` do `node_modules` via `createRequire` e convertendo recursivamente a árvore JSX para `React18.createElement` antes de chamar `renderToStream`.
+**Prevenção:** Enquanto o projeto permanecer em React 18 com Next.js 16+, todas as rotas servidoras que geram PDF devem usar `renderPdfToStream` de `@/lib/pdf`.
+
+### [2026-12-10] - [DB/SNAPSHOT] Exclusão em Cascata de Alunos, Erro Prisma `P2003` e Consistência de Snapshots JSON
+
+**Contexto:** Ao excluir um aluno com contratos vinculados, `prisma.aluno.deleteMany` falhava com `Foreign key constraint violated` (`P2003`), vazando o erro bruto do Prisma porque o `catch` só verificava `"Foreign key constraint failed"`. Além disso, `relatorio_encerramento.dadosSnapshot` mantinha alunos excluídos no PDF.
+**Solução:** Exclusão transacional na ordem `diarioAtividade` → `acompanhamentoEtapa` → `contratoEstagio` → `aluno`, limpeza dos `idContrato` em `dadosSnapshot`, filtragem defensiva contra `contratoEstagio` na leitura do PDF, tratamento de `P2003` sanitizado e confirmação em 2 etapas (`EXCLUIR`) na UI.
+**Prevenção:** Sempre que houver colunas `jsonb` de snapshot referenciando IDs de entidades excludentes, trate a limpeza na exclusão e a filtragem defensiva na leitura.
+
+### [2026-12-10] - [SECURITY/RBAC] Ownership Check para Professores em Server Actions e Rotas de Relatório
+
+**Contexto:** Diversas *Server Actions* (`approveStage`, `rejectStage`, `notifyStageAction`, `updateContractStatusAction`, `rejectContractAction`, `revertStage`) e a rota PDF `estagio-aluno/[idContrato]` validavam apenas se o usuário era `PROFESSOR` ou `ADMIN` (ou liam `user_metadata.role`), sem verificar se o professor era realmente o orientador daquele contrato.
+**Solução:** Criação de `assertProfessorOrAdminOwnsContract(contratoId)` em `src/lib/security.ts` (verificando `getCurrentUserRole()` no banco e cruzando `contrato.oferta.professorOrientadorId` quando o papel for `PROFESSOR`), aplicando o mesmo padrão na rota PDF `estagio-aluno`.
+**Prevenção:** Verificação de papel (`PROFESSOR`) nunca é suficiente isoladamente em ações sobre contratos individuais; exija sempre a validação de vínculo com o orientador da oferta.
